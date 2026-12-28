@@ -1,0 +1,46 @@
+name: Fork build (App Store sign-in fix)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: xcode-27
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: 'true'
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+
+      - name: Apply sign-in fix (-20970)
+        run: python3 tools/apply_signin_fix.py
+
+      - name: Cache Xcode build
+        uses: irgaly/xcode-cache@4141f139f00e335c6e1031fb93e667181f86146f # v1.9.2
+        with:
+          key: deriveddata-iphoneos-${{ github.sha }}
+          restore-keys: deriveddata-iphoneos-
+          deriveddata-directory: ${{ runner.temp }}/Feather/iphoneos
+          swiftpm-cache-key: sourcepackages-iphoneos-${{ hashFiles('**/Package.resolved') }}
+          restore-mtime-targets: |
+            **/Package.swift
+            **/*.xcconfig
+
+      - name: Compile Feather
+        env:
+          XCODE_XCCONFIG_FILE: ${{ runner.temp }}/ci.xcconfig
+        run: |
+          echo 'COMPILATION_CACHE_ENABLE_CACHING = YES' > "$XCODE_XCCONFIG_FILE"
+          make iphoneos TMP=${{ runner.temp }}/Feather
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: Feather-iphoneos-fixed
+          path: packages/*
+          if-no-files-found: error
