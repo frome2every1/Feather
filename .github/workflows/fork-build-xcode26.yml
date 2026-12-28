@@ -1,0 +1,43 @@
+name: Fork build (Xcode 26 runner)
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'GitHub-hosted runner label'
+        required: true
+        default: 'macos-26'
+        type: string
+
+jobs:
+  build:
+    runs-on: ${{ inputs.runner }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: 'true'
+
+      - name: Select Xcode
+        run: |
+          if [ -d /Applications/Xcode_26.6.app ]; then
+            sudo xcode-select -s /Applications/Xcode_26.6.app
+          fi
+          xcodebuild -version
+
+      - name: Apply sign-in fix (-20970)
+        run: python3 tools/apply_signin_fix.py
+
+      - name: Compile Feather
+        env:
+          XCODE_XCCONFIG_FILE: ${{ runner.temp }}/ci.xcconfig
+        run: |
+          echo 'COMPILATION_CACHE_ENABLE_CACHING = YES' > "$XCODE_XCCONFIG_FILE"
+          make iphoneos TMP=${{ runner.temp }}/Feather
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: Feather-iphoneos-fixed-xcode26
+          path: packages/*
+          if-no-files-found: error
