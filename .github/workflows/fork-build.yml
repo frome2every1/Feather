@@ -35,8 +35,17 @@ jobs:
         env:
           XCODE_XCCONFIG_FILE: ${{ runner.temp }}/ci.xcconfig
         run: |
+          set -o pipefail
           echo 'COMPILATION_CACHE_ENABLE_CACHING = YES' > "$XCODE_XCCONFIG_FILE"
-          make iphoneos TMP=${{ runner.temp }}/Feather
+          make iphoneos TMP=${{ runner.temp }}/Feather 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Upload build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: ${{ runner.temp }}/build.log
+          if-no-files-found: warn
 
       - name: Upload
         uses: actions/upload-artifact@v4
