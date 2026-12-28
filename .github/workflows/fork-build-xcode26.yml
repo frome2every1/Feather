@@ -25,6 +25,11 @@ jobs:
           fi
           xcodebuild -version
 
+      - name: Set version 3.1.1 (build 700)
+        run: |
+          /usr/bin/agvtool new-version -all 700
+          sed -i '' 's/^FEATHER_PROJECT_VERSION=.*/FEATHER_PROJECT_VERSION=3.1.1/' Feather.xcconfig
+
       - name: Apply sign-in fix (-20970)
         run: python3 tools/apply_signin_fix.py
 
